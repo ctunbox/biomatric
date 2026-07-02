@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
@@ -49,10 +50,24 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Trusted host middleware
+# Trusted host middleware — read from env so deployment hostname is allowed
+_trusted_hosts_env = os.environ.get("TRUSTED_HOSTS", "")
+_default_trusted = [
+    "localhost",
+    "127.0.0.1",
+    "localhost:5173",
+    "localhost:3000",
+    "localhost:5000",
+]
+if _trusted_hosts_env:
+    _extra = [h.strip() for h in _trusted_hosts_env.split(",") if h.strip()]
+    _allowed_hosts = list(set(_default_trusted + _extra))
+else:
+    _allowed_hosts = _default_trusted
+
 app.add_middleware(
     TrustedHostMiddleware,
-    allowed_hosts=["localhost", "127.0.0.1", "localhost:5173", "localhost:3000", "localhost:5000", "10.182.234.13", "10.182.234.13:5173", "10.182.234.13:5000"]
+    allowed_hosts=_allowed_hosts,
 )
 
 # Include routers
@@ -89,5 +104,5 @@ if __name__ == "__main__":
         "main:app",
         host="0.0.0.0",
         port=5000,
-        reload=True
+        reload=False
     )
